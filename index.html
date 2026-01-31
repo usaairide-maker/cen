@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIPSIK Siege Engine | Enterprise Stress Tester</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --accent: #ff007a;
+            --bg: #0a0a0c;
+            --card-bg: rgba(20, 20, 25, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #e0e0e0;
+            --text-dim: #a0a0a0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #0a0a0c 100%);
+        }
+
+        /* Animated Background Particles */
+        #canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            z-index: 1;
+            padding: 2rem 0;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-dim);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* Main Dashboard */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .stats-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-color: rgba(0, 242, 255, 0.3);
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin: 1rem 0;
+            display: block;
+        }
+
+        .strikes-value { color: var(--primary); text-shadow: 0 0 20px rgba(0, 242, 255, 0.5); }
+        .failures-value { color: var(--accent); text-shadow: 0 0 20px rgba(255, 0, 122, 0.5); }
+        .engines-value { color: var(--secondary); text-shadow: 0 0 20px rgba(112, 0, 255, 0.5); }
+
+        .stat-label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+        }
+
+        /* Status Bar */
+        .status-wrapper {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+        }
+
+        .target-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .pulse {
+            width: 12px;
+            height: 12px;
+            background-color: #44ff44;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #44ff44;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(68, 255, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(68, 255, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(68, 255, 68, 0); }
+        }
+
+        .target-url {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 1rem 2.5rem;
+            border-radius: 50px;
+            border: none;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 0 20px rgba(112, 0, 255, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.6);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--glass-border);
+            color: var(--text);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(0, 242, 255, 0.1);
+        }
+
+        /* Admin Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal {
+            background: #15151a;
+            border: 1px solid var(--primary);
+            border-radius: 24px;
+            padding: 3rem;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 0 50px rgba(0, 242, 255, 0.2);
+            animation: modalScale 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes modalScale {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal h2 {
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--text-dim);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: white;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Config Panel (Post Login) */
+        #config-panel {
+            display: none;
+            margin-top: 2rem;
+            padding: 2rem;
+            background: rgba(112, 0, 255, 0.05);
+            border: 1px dashed var(--secondary);
+            border-radius: 20px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            .dashboard { grid-template-columns: 1fr; }
+            .status-wrapper { flex-direction: column; gap: 1rem; text-align: center; }
+            .config-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas-bg"></canvas>
+
+    <div class="container">
+        <header>
+            <h1>DIPSIK SIEGE ENGINE</h1>
+            <p class="subtitle">Advanced Fortress Stress Testing Matrix</p>
+        </header>
+
+        <div class="status-wrapper">
+            <div class="target-info">
+                <div class="pulse" id="engine-status"></div>
+                <div>
+                    <span class="stat-label">Current Target</span><br>
+                    <span class="target-url" id="display-url">cssoxfordgrammar.site</span>
+                </div>
+            </div>
+            <div class="target-info">
+                <div>
+                    <span class="stat-label">Elapsed Time</span><br>
+                    <span class="target-url" id="elapsed-time">00:00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard">
+            <div class="stats-card">
+                <span class="stat-label">Successful Strikes</span>
+                <span class="stat-value strikes-value" id="count-strikes">0</span>
+                <div style="height: 4px; background: rgba(0, 242, 255, 0.1); border-radius: 2px;">
+                    <div id="progress-strikes" style="height: 100%; width: 0%; background: var(--primary); transition: width 0.3s;"></div>
+                </div>
+            </div>
+            
+            <div class="stats-card">
+                <span class="stat-label">Blocked/Failures</span>
+                <span class="stat-value failures-value" id="count-failures">0</span>
+                <div style="height: 4px; background: rgba(255, 0, 122, 0.1); border-radius: 2px;">
+                    <div id="progress-failures" style="height: 100%; width: 0%; background: var(--accent); transition: width 0.3s;"></div>
+                </div>
+            </div>
+
+            <div class="stats-card">
+                <span class="stat-label">Active Engines</span>
+                <span class="stat-value engines-value" id="count-engines">150</span>
+                <div style="height: 4px; background: rgba(112, 0, 255, 0.1); border-radius: 2px;">
+                    <div id="progress-engines" style="height: 100%; width: 100%; background: var(--secondary); transition: width 0.3s;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="btn-start">Initiate Siege</button>
+            <button class="btn btn-outline" id="btn-stop" disabled>Scuttle Engines</button>
+            <button class="btn btn-outline" id="btn-admin">Admin Portal</button>
+        </div>
+
+        <div id="config-panel">
+            <h3 style="font-family: 'Orbitron'; color: var(--secondary); margin-bottom: 1.5rem;">ENGINE OVERRIDE PANEL</h3>
+            <div class="config-grid">
+                <div class="form-group">
+                    <label>Target URL (Include Protocol)</label>
+                    <input type="text" id="input-url" value="https://cssoxfordgrammar.site">
+                </div>
+                <div class="form-group">
+                    <label>Concurrency (Engines)</label>
+                    <input type="number" id="input-engines" value="150">
+                </div>
+            </div>
+            <button class="btn btn-primary" id="btn-apply-config" style="width: 100%; border-radius: 12px;">Apply Parameters</button>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="login-modal">
+        <div class="modal">
+            <h2>ADMIN ACCESS</h2>
+            <div class="form-group">
+                <label>Commander ID</label>
+                <input type="text" id="login-username" placeholder="Enter username...">
+            </div>
+            <div class="form-group">
+                <label>Security Key</label>
+                <input type="password" id="login-password" placeholder="Enter password...">
+            </div>
+            <button class="btn btn-primary" id="btn-login-submit" style="width: 100%; margin-top: 1rem; border-radius: 12px;">Authenticate</button>
+            <p id="login-error" style="color: var(--accent); margin-top: 1rem; text-align: center; display: none; font-size: 0.8rem;">Invalid Credentials</p>
+        </div>
+    </div>
+
+    <script src="main.js" type="module"></script>
+</body>
+</html>
